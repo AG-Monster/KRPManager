@@ -40,6 +40,7 @@ except:
                     "UI_FONT_SIZE_HEADING": "30",
                     "UI_FONT_SIZE_TITLE": "40",
                     "UI_SCROLLBAR_SIZE": "16"}
+    os.makedirs("Settings", exist_ok=True)
     with open("Settings\\settings.ini", "w") as configfile:
         config.write(configfile)
 
@@ -114,7 +115,7 @@ def launch_krp():  # Launches KRP, then pops up a dialog box saying KRP is being
                     break
                 sleep(float(SETS_UI["SLEEP_SECS_WHILE_RUN_WAIT"]))
 
-    THREAD_krp_checker = threading.Thread(target=minimize_self_upon_launch())
+    THREAD_krp_checker = threading.Thread(target=minimize_self_upon_launch, daemon=True)
     THREAD_krp_checker.start()
 
 
