@@ -19,6 +19,7 @@ Windows may warn you because the app is unsigned.
 - Searchable lists of tracks, engines, karts, tyres, skins and helmets
 - Preview pictures, including your own
 - Removes mods that were installed through the app
+- Deactivates and reactivates mods without deleting them
 - Requirement checks for karts and engines
 - Crash reports from Windows records and game logs
 - Game settings and keyboard bindings editor, with a backup before each save
@@ -53,7 +54,7 @@ General tools such as JSGME and OvGME can manage mods, but they expect the user 
 
 - [x] Scan for installed mods
 - [x] Uninstall mods installed through the app
-- [ ] Deactivate mods without deleting them
+- [x] Deactivate mods without deleting them
 - [x] Install `.zip` and `.pkz` mods with type detection
 - [ ] Let the user name a mod when installing
 - [ ] Detect and replace an older version of a mod
