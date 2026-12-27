@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-py -m pip install dearpygui pywin32 webcolors pyinstaller || goto fail
+py -m pip install dearpygui pywin32 webcolors pillow pyinstaller || goto fail
 py -m PyInstaller --noconfirm --onefile --noconsole --distpath . --name KRPManager --icon "Graphics\KRPManager_logo_256x.ico" main.py || goto fail
 echo.
 echo Done. Double-click KRPManager.exe in this folder.
