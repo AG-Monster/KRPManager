@@ -40,10 +40,10 @@ def empty_files(mods_dir, path):
             if os.path.getsize(os.path.join(folder, f)) == 0]
 
 
-def report(mods_dir, path, label, game_dir=""):
+def report(mods_dir, path, label, game_dir="", item_root=None):
     lines = ["Crash report for " + label, ""]
 
-    empty = empty_files(mods_dir, path)
+    empty = empty_files(item_root or mods_dir, path)
     lines.append("MOD FILES: " + ("empty (possibly broken) files: " + ", ".join(empty[:5]) if empty
                                   else "no empty files found. This doesn't prove the mod works."))
 

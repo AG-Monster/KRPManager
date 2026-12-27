@@ -141,7 +141,8 @@ def install(path, mods_dir, fallback="engines"):
         else:
             raise ValueError("Only .zip, .pkz and folders work. Extract .rar files first.")
 
-        clashes = [rel for rel in files if os.path.exists(os.path.join(mods_dir, rel))]
+        clashes = [rel for rel in files if os.path.exists(os.path.join(mods_dir, rel))
+                   or os.path.exists(os.path.join(disabled_dir(mods_dir), rel))]
         if clashes:
             raise ValueError("These files already exist, so nothing was changed: " + ", ".join(clashes[:3]))
         written = []
@@ -179,6 +180,26 @@ def ensure_folders(mods_dir):
             print("Could not create", name, error)
 
 
+def disabled_dir(mods_dir):
+    """Deactivated mods wait next to Mods, where the game doesn't look."""
+    return os.path.normpath(mods_dir) + "_disabled"
+
+
+def set_active(mods_dir, path, active):
+    """Move one mod (a folder or file, relative to Mods) out of the game, or back into it."""
+    source_root, target_root = mods_dir, disabled_dir(mods_dir)
+    if active:
+        source_root, target_root = target_root, source_root
+    source = os.path.join(source_root, path)
+    target = os.path.join(target_root, path)
+    if not os.path.exists(source):
+        raise ValueError("Those files are no longer there. Click Rescan.")
+    if os.path.exists(target):
+        raise ValueError("Something is already at " + target + ", so nothing was moved.")
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    os.rename(source, target)
+
+
 def delete(files, mods_dir):
     for rel in files:
         target = os.path.join(mods_dir, rel)
@@ -196,9 +217,12 @@ def delete(files, mods_dir):
 
 def remove(name, mods_dir):
     manifest = load_manifest()
-    if not any(os.path.isfile(os.path.join(mods_dir, f)) for f in manifest.get(name, [])):
+    roots = (mods_dir, disabled_dir(mods_dir))
+    if not any(os.path.isfile(os.path.join(root, f)) for root in roots for f in manifest.get(name, [])):
         raise ValueError("Its files aren't in this Mods folder. Check the folder on the Settings tab.")
-    delete(manifest.pop(name), mods_dir)
+    files = manifest.pop(name)
+    for root in roots:
+        delete(files, root)
     save_manifest(manifest)
 
 

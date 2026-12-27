@@ -3,7 +3,7 @@ import json
 import re
 import urllib.request
 
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 RELEASES_PAGE = "https://github.com/AG-Monster/KRPManager/releases"
 API_URL = "https://api.github.com/repos/AG-Monster/KRPManager/releases"
 

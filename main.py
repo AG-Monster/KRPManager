@@ -124,9 +124,36 @@ def launch_krp():
 
 
 # ---------- Content browser ----------
-def read_info(path):
+def item_root(item):
+    return mods_dir() if item[2] else modmanager.disabled_dir(mods_dir())
+
+
+def all_items(kind):
+    """(name, path, active) for installed and deactivated mods."""
+    items = [(label, path, True) for label, path in modmanager.list_mods(mods_dir(), kind)]
+    items += [(label, path, False) for label, path in
+              modmanager.list_mods(modmanager.disabled_dir(mods_dir()), kind)]
+    return sorted(items, key=lambda item: item[0].lower())
+
+
+def toggle_active(sender, app_data, item):
+    if game_is_running():
+        popup("Close Kart Racing Pro first.")
+        return
+    label, path, active = item
+    try:
+        modmanager.set_active(mods_dir(), path, not active)
+    except (OSError, ValueError) as error:
+        popup("Could not move it: {0}".format(error))
+    else:
+        state["selected"] = (label, path, not active)
+    dependencies.index.cache_clear()
+    refresh_list()
+
+
+def read_info(root, path):
     """Details from the mod's own .ini file, if it has one."""
-    full = os.path.join(mods_dir(), path)
+    full = os.path.join(root, path)
     if not os.path.isdir(full):
         return {}
     for filename in sorted(os.listdir(full)):
@@ -142,11 +169,11 @@ def read_info(path):
     return {}
 
 
-def show_preview(path):
+def show_preview(root, path):
     if state["texture"]:
         dpg.delete_item(state["texture"])
         state["texture"] = None
-    image = previews.load(mods_dir(), path)
+    image = previews.load(root, path)
     if image:
         image.thumbnail((640, 270))
         pixels = array("f", (value / 255 for value in image.tobytes()))
@@ -174,9 +201,9 @@ def clear_picture():
 
 
 def crash_report(sender, app_data, item):
-    label, path = item
+    label, path = item[0], item[1]
     try:
-        text = diagnostics.report(mods_dir(), path, label, game_dir())
+        text = diagnostics.report(mods_dir(), path, label, game_dir(), item_root(item))
     except Exception as error:
         text = "Could not build the report: {0}".format(error)
     with dpg.window(label="Crash report", modal=True, width=860, height=520, pos=[120, 80],
@@ -221,16 +248,27 @@ def show_details():
         dpg.add_text("Pick something from the list, or drag a mod onto this window to install it.",
                      parent="details", wrap=0)
         return
-    label, path = item
-    info = read_info(path)
+    label, path, active = item
+    info = read_info(item_root(item), path)
     owner = modmanager.owner(path, modmanager.load_manifest())
     title = dpg.add_text(info.get("name", label), parent="details", wrap=0)
     dpg.bind_item_font(title, title_font)
     dpg.add_separator(parent="details")
     dpg.add_spacer(height=8, parent="details")
-    show_requirements(path)
+    with dpg.group(horizontal=True, parent="details"):
+        dpg.add_button(label="Deactivate" if active else "Activate", user_data=item, callback=toggle_active)
+        dpg.add_button(label="Show in folder", user_data=item, callback=show_in_folder)
+        dpg.add_button(label="Crash report", user_data=item, callback=crash_report)
+        if owner:
+            dpg.add_button(label="Remove mod", user_data=owner, callback=ask_remove)
     dpg.add_spacer(height=8, parent="details")
-    show_preview(path)
+    if active:
+        show_requirements(path)
+    else:
+        dpg.add_text("Deactivated: the game can't see this until you activate it.", parent="details",
+                     color=(235, 170, 60), wrap=0)
+    dpg.add_spacer(height=8, parent="details")
+    show_preview(item_root(item), path)
     with dpg.group(horizontal=True, parent="details"):
         dpg.add_button(label="Set picture", callback=lambda: dpg.show_item("picture_dialog"))
         if os.path.isfile(previews.custom_file(path)):
@@ -250,14 +288,8 @@ def show_details():
                 dpg.add_text(caption + "   ", color=(150, 154, 160))
                 dpg.add_text(value)
     dpg.add_spacer(height=8, parent="details")
-    dpg.add_text("Mods\\" + path.replace("/", "\\"), parent="details", wrap=0, color=(150, 154, 160))
+    dpg.add_text(os.path.basename(item_root(item)) + "\\" + path.replace("/", "\\"), parent="details", wrap=0, color=(150, 154, 160))
     dpg.add_spacer(height=12, parent="details")
-    with dpg.group(horizontal=True, parent="details"):
-        dpg.add_button(label="Show in folder", user_data=path, callback=show_in_folder)
-        dpg.add_button(label="Crash report", user_data=item, callback=crash_report)
-        if owner:
-            dpg.add_button(label="Remove mod", user_data=owner, callback=ask_remove)
-
 
 def select(sender, app_data, item):
     state["selected"] = item
@@ -266,21 +298,24 @@ def select(sender, app_data, item):
 
 def refresh_list():
     dpg.delete_item("item_list", children_only=True)
-    items = modmanager.list_mods(mods_dir(), state["kind"])
-    paths = [path for _, path in items]
+    items = all_items(state["kind"])
+    paths = [item[1] for item in items]
     if not state["selected"] or state["selected"][1] not in paths:
         state["selected"] = items[0] if items else None
+    else:
+        state["selected"] = items[paths.index(state["selected"][1])]
     search = dpg.get_value("search").lower()
     shown = [item for item in items if search in item[0].lower()]
-    for label, path in shown:
-        dpg.add_selectable(label=label, parent="item_list", height=30, user_data=(label, path), callback=select,
-                           default_value=path == state["selected"][1])
+    for item in shown:
+        label, path, active = item
+        dpg.add_selectable(label=label if active else label + "  (off)", parent="item_list", height=30,
+                           user_data=item, callback=select, default_value=path == state["selected"][1])
     if not shown:
         dpg.add_text("No matches." if items else "No {0} installed yet.".format(state["kind"]),
                      parent="item_list", wrap=0)
     for kind in KINDS:
         dpg.configure_item("tab_" + kind,
-                           label="{0}  {1}".format(kind.title(), len(modmanager.list_mods(mods_dir(), kind))))
+                           label="{0}  {1}".format(kind.title(), len(all_items(kind))))
     show_details()
 
 
@@ -447,8 +482,8 @@ def show_page(sender, app_data, page):
         dpg.bind_item_theme("nav_" + other, active_theme if other == page else 0)
 
 
-def show_in_folder(sender, app_data, path):
-    full = os.path.join(mods_dir(), path)
+def show_in_folder(sender, app_data, item):
+    full = os.path.join(item_root(item), item[1])
     if os.path.exists(full):
         os.startfile(full if os.path.isdir(full) else os.path.dirname(full))
     else:
