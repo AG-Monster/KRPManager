@@ -1,31 +1,66 @@
 # KRPManager
 
-## Introduction
-KRPManager is an AcTools Content Manager and/or GPL GEM-style mod installer, manager, and editor for Kart Racing Pro.
+A mod installer and manager for Kart Racing Pro on Windows, in the style of AC Content Manager and GPL GEM.
 
-## Motivation - Standard
-While Kart Racing Pro is (and was designed as) an end-user modifiable karting simulator, it does not have built-in mod management capability. 
-Mods are installed by placing game-readable files (or optionally-encrypted ".pkz" files, which are just extension-swapped .zip files) in a predetermined folder structure inside the User/Documents/PiBoSo/Kart Racing Pro/Mods directory. This has proved confusing for new or less tech-savvy users, leading to confusion about normal mod installation procedures.
-Additionally, users of Kart Racing Pro may need to update or uninstall mods, and with mod components being scattered in many places, this can leave some mod files orphaned if the user does not know how the Kart Racing Pro modification system works.
+This is a fork of [ohyeah2389/KRPManager](https://github.com/ohyeah2389/KRPManager).
 
-## Motivation - Actual
-In practice, a user could just use JSGME or OvGME to do mod management if they want to, but these mod managers are overly generalized to work with nearly every game with or without a modding framework, as long as the game's data files are open and modifiable. This means that the user, to set up a mod to be managed by one of these mod managers, needs to have good knowledge of how Kart Racing Pro's modification system works, such as the file structure of a kart mod.
-This tool could also be expanded to provide a more friendly GUI for changing user, video, and control settings, as well as creating single- and multi-player sessions, in the style of GPL GEM.
+## Download
 
-## Intended Base Functionality
+1. Get the latest zip from [Releases](https://github.com/AG-Monster/KRPManager/releases).
+2. Extract the whole zip to a folder.
+3. Run `KRPManager.exe`. Python is not needed.
 
-### Existing Mods
- - [ ] Scan for installed mods and load them into a database
- - [ ] Allow users to uninstall loaded mods
- - [ ] Allow users to deactivate loaded mods, hiding them from the game but allowing them to be re-installed later
+Windows may warn you because the app is unsigned.
 
-### New Mods
- - [ ] Allow the user to select a .zip or .pkz file containing a mod, and autodetect information about the type of mod (track, kart package (bodywork, chassis, engine, intake, seat, tyre), skin) if possible, and either detect the name of the mod, if possible, and/or allow the user to set the name of the mod
- - [ ] Allow the user to "update" existing mods by auto-detecting an older version of a mod and uninstalling it before installing the new version
+## Features
 
-### Settings Management
- - [ ] Scan the user's profiles folder and contained files for settings, and provide a friendly GUI for the user to edit and save profile parameters
+- Drag and drop to install `.zip`, `.pkz` and mod folders
+- Sorts engines, karts, chassis, bodyworks, seats, templates, tyres, tracks and helmets into the right folders, where it can detect them
+- Searchable lists of tracks, engines, karts, tyres, skins and helmets
+- Preview pictures, including your own
+- Removes mods that were installed through the app
+- Requirement checks for karts and engines
+- Crash reports from Windows records and game logs
+- Game settings and keyboard bindings editor, with a backup before each save
+- Launches Kart Racing Pro and checks for new versions of KRPManager
 
-## Extended Functionality
+## Using it
 
- - [ ] Enable "autoupdate" functionality by connecting to a "server", GitHub repository, or other data source, and check local mod versions against the latest mod versions; if a newer version is available, ask the user to update manually or, if possible, automatically download the latest version, extract, and update the mod
+- Close Kart Racing Pro before installing or removing mods, or saving game settings.
+- If a mod's type can't be detected (common with encrypted `.pkz` files), choose the type on the **Settings** page first.
+- Set your Mods folder and game folder on the **Settings** page. The default Mods folder is `Documents\PiBoSo\Kart Racing Pro\Mods`.
+
+## Known limits
+
+- `.rar` files and loose `.pnt` paints can't be installed.
+- Encrypted or packed files can't be read, so requirement checks may report "Not found" for content that exists.
+- A crash report can't always tell which mod caused a crash.
+- Force feedback, wheel and gamepad bindings, and some graphics options must be set in the game.
+
+## Building from source
+
+Install Python for Windows, then run `BUILD_EXE.bat`. It installs the libraries it needs and builds `KRPManager.exe`.
+
+Before a release, set `APP_VERSION` in `updates.py` to match the release tag.
+
+## Motivation
+
+Kart Racing Pro is designed to be modified by its players, but has no built-in mod management. Mods are installed by placing files in a set folder structure, which can confuse new or less technical users. Updating or removing a mod can leave files behind when its parts are spread across several folders.
+
+General tools such as JSGME and OvGME can manage mods, but they expect the user to already understand how a Kart Racing Pro mod is laid out.
+
+## Roadmap
+
+- [x] Scan for installed mods
+- [x] Uninstall mods installed through the app
+- [ ] Deactivate mods without deleting them
+- [x] Install `.zip` and `.pkz` mods with type detection
+- [ ] Let the user name a mod when installing
+- [ ] Detect and replace an older version of a mod
+- [x] Edit profile settings
+- [ ] Check installed mods for newer versions and update them
+- [ ] Create single-player and multiplayer sessions
+
+## License
+
+GNU AGPL v3. See `LICENSE.txt`. The original project is by pl4sma2389, Slip Angle Modding and Development.
